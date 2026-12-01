@@ -167,11 +167,6 @@ This project is provided as-is for fan community purposes. Please respect all re
 - microCMS
 - Any other official organizations
 
-For official information about Mai Kanno, please visit:
-
-- Twitter: [@may_0324](https://twitter.com/may_0324)
-- Instagram: [@mai_kanno_](https://www.instagram.com/mai_kanno_/)
-
 ---
 
 `<a id="日本語"></a>`
