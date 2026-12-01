@@ -13,7 +13,7 @@ An unofficial fan site dedicated to Mai Kanno, a talented voice actress and actr
 
 ---
 
-<a id="english"></a>
+`<a id="english"></a>`
 
 ## English
 
@@ -44,18 +44,20 @@ An unofficial fan site dedicated to Mai Kanno, a talented voice actress and actr
 
 #### Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - npm, yarn, pnpm, or bun
 
 #### Installation
 
 1. Clone the repository:
+
 ```bash
 git clone https://github.com/yuta0016/mai-kanno-fansite.git
 cd mai-kanno-fansite
 ```
 
 2. Install dependencies:
+
 ```bash
 npm install
 # or
@@ -69,12 +71,14 @@ bun install
 3. Set up environment variables:
 
 Create a `.env.local` file in the root directory and add your microCMS credentials:
+
 ```
 NEXT_PUBLIC_MICROCMS_API_KEY=your_api_key_here
 NEXT_PUBLIC_MICROCMS_DOMAIN=your_domain_here
 ```
 
 4. Run the development server:
+
 ```bash
 npm run dev
 # or
@@ -128,6 +132,7 @@ mai-kanno-fansite/
 ### Data Source
 
 This site uses **microCMS** as a headless CMS to manage:
+
 - Voice acting works (anime, games, dubbing, etc.)
 - Songs featuring Mai Kanno
 - Events and schedule information
@@ -136,10 +141,10 @@ This site uses **microCMS** as a headless CMS to manage:
 
 ### Environment Variables
 
-| Variable | Description |
-|----------|-------------|
+| Variable                         | Description                      |
+| -------------------------------- | -------------------------------- |
 | `NEXT_PUBLIC_MICROCMS_API_KEY` | microCMS API key for read access |
-| `NEXT_PUBLIC_MICROCMS_DOMAIN` | Your microCMS domain |
+| `NEXT_PUBLIC_MICROCMS_DOMAIN`  | Your microCMS domain             |
 
 ### Contributing
 
@@ -156,18 +161,20 @@ This project is provided as-is for fan community purposes. Please respect all re
 ### Disclaimer
 
 **This is an unofficial fan site.** It is not affiliated with or endorsed by:
+
 - Mai Kanno
 - Her talent agency (所属事務所)
 - microCMS
 - Any other official organizations
 
 For official information about Mai Kanno, please visit:
+
 - Twitter: [@may_0324](https://twitter.com/may_0324)
 - Instagram: [@mai_kanno_](https://www.instagram.com/mai_kanno_/)
 
 ---
 
-<a id="日本語"></a>
+`<a id="日本語"></a>`
 
 ## 日本語
 
@@ -204,12 +211,14 @@ For official information about Mai Kanno, please visit:
 #### インストール
 
 1. リポジトリをクローン:
+
 ```bash
 git clone https://github.com/yuta0016/mai-kanno-fansite.git
 cd mai-kanno-fansite
 ```
 
 2. 依存パッケージをインストール:
+
 ```bash
 npm install
 # または
@@ -223,12 +232,14 @@ bun install
 3. 環境変数を設定:
 
 ルートディレクトリに `.env.local` ファイルを作成し、microCMSの認証情報を追加します：
+
 ```
 NEXT_PUBLIC_MICROCMS_API_KEY=your_api_key_here
 NEXT_PUBLIC_MICROCMS_DOMAIN=your_domain_here
 ```
 
 4. 開発サーバーを起動:
+
 ```bash
 npm run dev
 # または
@@ -282,6 +293,7 @@ mai-kanno-fansite/
 ### データソース
 
 このサイトでは **microCMS** をヘッドレスCMSとして使用して、以下の情報を管理しています：
+
 - 声優業績（アニメ、ゲーム、吹き替えなど）
 - 参加楽曲
 - イベント・スケジュール情報
@@ -290,10 +302,10 @@ mai-kanno-fansite/
 
 ### 環境変数
 
-| 変数名 | 説明 |
-|--------|------|
+| 変数名                           | 説明                                   |
+| -------------------------------- | -------------------------------------- |
 | `NEXT_PUBLIC_MICROCMS_API_KEY` | microCMS APIキー（読み取りアクセス用） |
-| `NEXT_PUBLIC_MICROCMS_DOMAIN` | microCMSのドメイン |
+| `NEXT_PUBLIC_MICROCMS_DOMAIN`  | microCMSのドメイン                     |
 
 ### コントリビューション
 
@@ -310,11 +322,8 @@ mai-kanno-fansite/
 ### 免責事項
 
 **これは非公式ファンサイトです。** 以下の者・団体とは一切関係ありません：
+
 - 菅野真衣さん本人
 - 所属事務所
 - microCMS
 - その他の公式組織
-
-菅野真衣さんについての公式情報は以下をご覧ください：
-- Twitter: [@may_0324](https://twitter.com/may_0324)
-- Instagram: [@mai_kanno_](https://www.instagram.com/mai_kanno_/)
