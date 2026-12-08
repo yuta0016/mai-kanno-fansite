@@ -139,7 +139,7 @@ export const articles: ArticleItem[] = [
     publishedDate: '2024-04-04',
     category: 'インタビュー・対談',
     summary: '放送開始直前の3人インタビュー。赤髪ショートの成長や健気さ、バトルシーンの魅力について語る。',
-    url: 'https://repotama.com/page/34/?archive-dropdown',
+    url: 'https://repotama.com/2024/04/183048/',
     relatedWork: 'Re:Monster',
   },
   {
