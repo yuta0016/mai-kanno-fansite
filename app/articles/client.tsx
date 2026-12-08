@@ -15,12 +15,25 @@ interface ArticlesPageClientProps {
   initialArticles: ArticleItem[];
 }
 
+// 年を取得する共通関数
+function getArticleYear(article: ArticleItem): string {
+  if (article.publishedDate) {
+    return article.publishedDate.substring(0, 4);
+  }
+  if (article.dateNote) {
+    const match = article.dateNote.match(/\d{4}/);
+    return match ? match[0] : '年不明';
+  }
+  return '年不明';
+}
+
 export default function ArticlesPageClient({
   initialArticles,
 }: ArticlesPageClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('すべて');
   const [selectedRelatedWork, setSelectedRelatedWork] = useState('すべて');
+  const [selectedYear, setSelectedYear] = useState('すべて');
 
   const categories: ArticleCategory[] = [
     'インタビュー・対談',
@@ -29,6 +42,29 @@ export default function ArticlesPageClient({
     'キャスト発表・コメント',
     'その他',
   ];
+
+  // 年の一覧を取得（重複排除、降順）
+  const years = useMemo(() => {
+    const yearSet = new Set<string>();
+    let hasUnknownYear = false;
+
+    initialArticles.forEach((article) => {
+      const year = getArticleYear(article);
+      if (year === '年不明') {
+        hasUnknownYear = true;
+      } else {
+        yearSet.add(year);
+      }
+    });
+
+    const sortedYears = Array.from(yearSet).sort((a, b) => parseInt(b) - parseInt(a));
+
+    if (hasUnknownYear) {
+      sortedYears.push('年不明');
+    }
+
+    return sortedYears;
+  }, [initialArticles]);
 
   // 関連作品の一覧を取得（重複排除、記事件数で降順）
   const relatedWorks = useMemo(() => {
@@ -67,9 +103,24 @@ export default function ArticlesPageClient({
         selectedRelatedWork === 'すべて' ||
         article.relatedWork === selectedRelatedWork;
 
-      return matchesSearch && matchesCategory && matchesRelatedWork;
+      // 年フィルター
+      const matchesYear =
+        selectedYear === 'すべて' || getArticleYear(article) === selectedYear;
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesRelatedWork &&
+        matchesYear
+      );
     });
-  }, [initialArticles, searchQuery, selectedCategory, selectedRelatedWork]);
+  }, [
+    initialArticles,
+    searchQuery,
+    selectedCategory,
+    selectedRelatedWork,
+    selectedYear,
+  ]);
 
   // おすすめ記事（フィルターの影響を受けない）
   const featuredArticles = useMemo(() => {
@@ -77,17 +128,6 @@ export default function ArticlesPageClient({
   }, [initialArticles]);
 
   // 年でグループ化
-  const getYear = (article: ArticleItem): string => {
-    if (article.publishedDate) {
-      return article.publishedDate.substring(0, 4);
-    }
-    if (article.dateNote) {
-      const match = article.dateNote.match(/\d{4}/);
-      return match ? match[0] : '年不明';
-    }
-    return '年不明';
-  };
-
   const groupedArticles = useMemo(() => {
     const groups = new Map<string, ArticleItem[]>();
     const withDate: ArticleItem[] = [];
@@ -103,7 +143,7 @@ export default function ArticlesPageClient({
 
     // publishedDate ありの記事を年ごとにグループ化し、新しい順にソート
     withDate.forEach((article) => {
-      const year = getYear(article);
+      const year = getArticleYear(article);
       if (!groups.has(year)) {
         groups.set(year, []);
       }
@@ -113,13 +153,16 @@ export default function ArticlesPageClient({
     // 各年グループ内をソート（新しい順）
     groups.forEach((items) => {
       items.sort((a, b) => {
-        return new Date(b.publishedDate!).getTime() - new Date(a.publishedDate!).getTime();
+        return (
+          new Date(b.publishedDate!).getTime() -
+          new Date(a.publishedDate!).getTime()
+        );
       });
     });
 
     // publishedDate なしの記事を年ごとにグループ化
     withoutDate.forEach((article) => {
-      const year = getYear(article);
+      const year = getArticleYear(article);
       if (!groups.has(year)) {
         groups.set(year, []);
       }
@@ -255,6 +298,40 @@ export default function ArticlesPageClient({
           </div>
         )}
 
+        {/* 年フィルター */}
+        {years.length > 0 && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              年
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setSelectedYear('すべて')}
+                className={`px-4 py-2 rounded-full font-medium transition-colors ${
+                  selectedYear === 'すべて'
+                    ? 'bg-pink-500 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                }`}
+              >
+                すべて
+              </button>
+              {years.map((year) => (
+                <button
+                  key={year}
+                  onClick={() => setSelectedYear(year)}
+                  className={`px-4 py-2 rounded-full font-medium transition-colors text-sm ${
+                    selectedYear === year
+                      ? 'bg-pink-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {year}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 件数表示 */}
         <div className="text-sm text-gray-600 font-medium">
           {filteredArticles.length}件の記事
@@ -313,7 +390,9 @@ function ArticleCard({
         {formatDate(article) && (
           <span className="text-sm text-gray-600">{formatDate(article)}</span>
         )}
-        <span className={`px-3 py-1 rounded-full text-xs font-medium ${categoryColor.bg} ${categoryColor.text}`}>
+        <span
+          className={`px-3 py-1 rounded-full text-xs font-medium ${categoryColor.bg} ${categoryColor.text}`}
+        >
           {article.category}
         </span>
         <span className="text-sm text-gray-700 font-medium">{article.media}</span>
