@@ -15,6 +15,7 @@ export default function Header() {
     { href: '/songs', label: '参加楽曲データベース' },
     { href: '/events', label: 'イベント・スケジュール' },
     { href: '/maimild-archive', label: 'マイマイルド' },
+    { href: '/articles', label: 'Web記事' },
     { href: '/news', label: '更新履歴' },
     { href: '/contact', label: 'お問い合わせ' },
   ];

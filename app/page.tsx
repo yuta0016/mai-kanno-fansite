@@ -107,20 +107,6 @@ export default async function HomePage() {
     });
   };
 
-  // 日時をフォーマット
-  const formatDateTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleString('ja-JP', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Tokyo',
-    });
-  };
-
   // 構造化データ（JSON-LD）
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -383,7 +369,7 @@ export default async function HomePage() {
           </section>
 
           {/* ナビゲーション */}
-          <section className="grid md:grid-cols-3 lg:grid-cols-5 gap-6">
+          <section className="grid md:grid-cols-3 lg:grid-cols-6 gap-6">
             <Link
               href="/profile"
               className="block bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow text-center"
@@ -446,6 +432,19 @@ export default async function HomePage() {
               </h3>
               <p className="text-sm text-gray-600">
                 番組アーカイブ
+              </p>
+            </Link>
+
+            <Link
+              href="/articles"
+              className="block bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow text-center"
+            >
+              <div className="text-4xl mb-3">📰</div>
+              <h3 className="text-xl font-bold text-gray-800 mb-2">
+                Web記事
+              </h3>
+              <p className="text-sm text-gray-600">
+                インタビュー・特集記事の一覧
               </p>
             </Link>
 
