@@ -77,7 +77,7 @@ export default async function NewsPage() {
         <Breadcrumb items={[{ label: 'ニュース' }]} />
         
         {/* ヘッダー */}
-        <header className="mb-12 text-center">
+        <header className="mb-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             菅野真衣 ニュース・更新履歴
           </h1>

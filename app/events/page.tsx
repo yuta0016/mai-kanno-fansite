@@ -42,7 +42,7 @@ export default async function EventsPage() {
       <div className="max-w-6xl mx-auto px-4 py-12">
         <Breadcrumb items={[{ label: 'イベント・スケジュール' }]} />
         
-        <header className="mb-8 text-center">
+        <header className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             菅野真衣 イベント・スケジュール
           </h1>

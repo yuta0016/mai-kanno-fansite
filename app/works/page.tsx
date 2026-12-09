@@ -53,7 +53,7 @@ export default async function WorksPage() {
         <Breadcrumb items={[{ label: '出演作品' }]} />
         
         {/* ヘッダー */}
-        <header className="mb-8 text-center">
+        <header className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             菅野真衣 出演作品一覧
           </h1>

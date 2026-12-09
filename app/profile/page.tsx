@@ -9,7 +9,7 @@ export default function ProfilePage() {
         <Breadcrumb items={[{ label: 'プロフィール' }]} />
         
         {/* ページタイトル */}
-        <header className="mb-12 text-center">
+        <header className="mb-12">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             菅野真衣 プロフィール
           </h1>

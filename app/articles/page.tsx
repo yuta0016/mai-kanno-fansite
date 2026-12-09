@@ -11,7 +11,7 @@ export default async function ArticlesPage() {
         <Breadcrumb items={[{ label: 'Web掲載記事' }]} />
         
         {/* ヘッダー */}
-        <header className="mb-8 text-center">
+        <header className="mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
             菅野真衣 Web掲載記事一覧
           </h1>
