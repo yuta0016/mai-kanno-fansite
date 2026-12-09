@@ -1,5 +1,6 @@
-import { client, Work, Event, MicroCMSListResponse } from '@/lib/microcms';
+import { client, Work, Event, Song, MyMailArchive, MicroCMSListResponse } from '@/lib/microcms';
 import Link from 'next/link';
+import { getOnThisDayItems, formatOnThisDayDate } from '@/lib/on-this-day';
 
 export const revalidate = 60;
 
@@ -88,12 +89,147 @@ async function getUpcomingItems(): Promise<Event[]> {
   }
 }
 
+/**
+ * 「○年前の今日」用：全イベントを取得（ページング対応）
+ */
+async function getAllEventsForOnThisDay(): Promise<Event[]> {
+  try {
+    const allEvents: Event[] = [];
+    let offset = 0;
+    const limit = 100;
+
+    while (true) {
+      const data = await client.get<MicroCMSListResponse<Event>>({
+        endpoint: 'events',
+        queries: {
+          limit,
+          offset,
+        },
+      });
+
+      if (data.contents.length === 0) break;
+      allEvents.push(...data.contents);
+
+      if (data.contents.length < limit) break;
+      offset += limit;
+    }
+
+    // 重複を除去
+    const eventMap = new Map<string, Event>();
+    allEvents.forEach((event: Event) => {
+      const existing = eventMap.get(event.id);
+      if (!existing || new Date(event.updatedAt) > new Date(existing.updatedAt)) {
+        eventMap.set(event.id, event);
+      }
+    });
+
+    return Array.from(eventMap.values());
+  } catch (error) {
+    console.error('Error fetching all events for on-this-day:', error);
+    return [];
+  }
+}
+
+/**
+ * 「○年前の今日」用：全楽曲を取得（ページング対応）
+ */
+async function getAllSongsForOnThisDay(): Promise<Song[]> {
+  try {
+    const allSongs: Song[] = [];
+    let offset = 0;
+    const limit = 100;
+
+    while (true) {
+      const data = await client.get<MicroCMSListResponse<Song>>({
+        endpoint: 'songs',
+        queries: {
+          limit,
+          offset,
+        },
+      });
+
+      if (data.contents.length === 0) break;
+      allSongs.push(...data.contents);
+
+      if (data.contents.length < limit) break;
+      offset += limit;
+    }
+
+    // 重複を除去
+    const songMap = new Map<string, Song>();
+    allSongs.forEach((song: Song) => {
+      const existing = songMap.get(song.id);
+      if (!existing || new Date(song.updatedAt) > new Date(existing.updatedAt)) {
+        songMap.set(song.id, song);
+      }
+    });
+
+    return Array.from(songMap.values());
+  } catch (error) {
+    console.error('Error fetching all songs for on-this-day:', error);
+    return [];
+  }
+}
+
+/**
+ * 「○年前の今日」用：全マイマイルド放送を取得（ページング対応）
+ */
+async function getAllMaimildForOnThisDay(): Promise<MyMailArchive[]> {
+  try {
+    const allMaimild: MyMailArchive[] = [];
+    let offset = 0;
+    const limit = 100;
+
+    while (true) {
+      const data = await client.get<MicroCMSListResponse<MyMailArchive>>({
+        endpoint: 'maimild_archive',
+        queries: {
+          limit,
+          offset,
+        },
+      });
+
+      if (data.contents.length === 0) break;
+      allMaimild.push(...data.contents);
+
+      if (data.contents.length < limit) break;
+      offset += limit;
+    }
+
+    // 重複を除去
+    const maimildMap = new Map<string, MyMailArchive>();
+    allMaimild.forEach((item: MyMailArchive) => {
+      const existing = maimildMap.get(item.id);
+      if (!existing || new Date(item.updatedAt) > new Date(existing.updatedAt)) {
+        maimildMap.set(item.id, item);
+      }
+    });
+
+    return Array.from(maimildMap.values());
+  } catch (error) {
+    console.error('Error fetching all maimild for on-this-day:', error);
+    return [];
+  }
+}
+
 export default async function HomePage() {
-  const [latestWorks, upcomingEvents, featuredWorks] = await Promise.all([
+  // JST での今日を計算
+  const now = new Date();
+  const jstNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Tokyo' }));
+  const today = new Date(jstNow.getFullYear(), jstNow.getMonth(), jstNow.getDate());
+
+  const [latestWorks, upcomingEvents, featuredWorks, allEventsForOnThisDay, allSongsForOnThisDay, allMaimildForOnThisDay] = await Promise.all([
     getLatestWorks(),
     getUpcomingItems(),
     getFeaturedWorks(FEATURED_WORK_IDS),
+    getAllEventsForOnThisDay(),
+    getAllSongsForOnThisDay(),
+    getAllMaimildForOnThisDay(),
   ]);
+
+  // 「○年前の今日」のアイテムを取得
+  const allOnThisDayItems = getOnThisDayItems(today, allEventsForOnThisDay, allSongsForOnThisDay, allMaimildForOnThisDay);
+  const onThisDayItems = allOnThisDayItems.slice(0, 3); // 最大3件まで
 
   // 日付をフォーマット
   const formatDate = (dateString: string) => {
@@ -175,6 +311,62 @@ export default async function HomePage() {
 
         {/* メインコンテンツ */}
         <div className="space-y-12">
+          {/* ○年前の今日 */}
+          {onThisDayItems.length > 0 && (
+            <section className="bg-white rounded-lg shadow-md p-8 border-l-4 border-pink-400">
+              <h2 className="text-3xl font-bold text-gray-800 mb-2">
+                今日の菅野真衣
+              </h2>
+              <p className="text-gray-600 text-sm mb-6">
+                過去の同じ月日に起きた出来事。リリース・イベントなどを新しい年から順に。
+              </p>
+              
+              <div className="space-y-4">
+                {onThisDayItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="block bg-gray-50 hover:bg-pink-50 rounded-lg p-6 transition-colors border border-pink-100"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex gap-2 items-center mb-2 flex-wrap">
+                          <span className="inline-block bg-pink-100 text-pink-700 text-xs font-semibold px-3 py-1 rounded-full">
+                            {item.yearsAgo}年前の今日
+                          </span>
+                          <span className="inline-block bg-gray-200 text-gray-700 text-xs font-medium px-3 py-1 rounded-full">
+                            {item.kind}
+                          </span>
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-1">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-gray-600 mb-2">
+                          📅 {formatOnThisDayDate(item.date)}
+                        </p>
+                        {item.sub && (
+                          <p className="text-sm text-gray-500">
+                            {item.sub}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-pink-600 font-medium text-sm flex-shrink-0">
+                        詳細を見る →
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              {/* ほか○件の記念日があります表示 */}
+              {allOnThisDayItems.length > 3 && (
+                <p className="text-xs text-gray-500 mt-4">
+                  ほか{allOnThisDayItems.length - 3}件の記念日があります
+                </p>
+              )}
+            </section>
+          )}
+
           {/* プロフィール概要 */}
           <section className="bg-white rounded-lg shadow-md p-8">
             <h2 className="text-3xl font-bold text-gray-800 mb-6 text-center border-b-4 border-pink-400 pb-3">
