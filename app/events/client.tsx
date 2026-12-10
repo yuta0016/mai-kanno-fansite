@@ -35,6 +35,8 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [itemsPerPage, setItemsPerPage] = useState<number>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [skipScrollToTop, setSkipScrollToTop] = useState<boolean>(false);
 
   // サーバーから受け取ったデータをUnifiedItemに変換
   const items = useMemo(() => {
@@ -81,26 +83,6 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     });
   }, [initialEvents, initialSchedules]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (window.location.hash) {
-        const id = window.location.hash.substring(1);
-        setTimeout(() => {
-          const element = document.getElementById(id);
-          if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            element.classList.add('ring-4', 'ring-pink-300');
-            setTimeout(() => {
-              element.classList.remove('ring-4', 'ring-pink-300');
-            }, 2000);
-          }
-        }, 100);
-      } else {
-        window.scrollTo(0, 0);
-      }
-    }
-  }, [items]);
-
   const allTypes = useMemo(() => {
     const types = items.map(item => {
       return Array.isArray(item.type) ? item.type[0] : item.type;
@@ -139,8 +121,50 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     return statusMatch && typeMatch && yearMatch && searchMatch;
   });
 
+  // マウント時にハッシュを読み取り、該当ページへ移動してハイライト
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const hash = window.location.hash.substring(1);
+    if (!hash) return;
+
+    // filteredItems の中から該当する id を探す
+    const index = filteredItems.findIndex((item) => item.id === hash);
+    if (index === -1) return; // 見つからなければ何もしない
+
+    // ページを計算
+    const targetPage = Math.floor(index / itemsPerPage) + 1;
+    if (targetPage !== currentPage) {
+      setSkipScrollToTop(true);
+      setCurrentPage(targetPage);
+    }
+
+    // ページが切り替わるのを待ってからスクロール・ハイライト
+    requestAnimationFrame(() => {
+      const element = document.getElementById(hash);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightedId(hash);
+        // 2秒後にハイライト解除
+        setTimeout(() => {
+          setHighlightedId(null);
+        }, 2000);
+      }
+    });
+  }, [filteredItems, itemsPerPage]);
+
+  // ページ切り替え時のスクロール（ハッシュ移動時はスキップ）
+  useEffect(() => {
+    if (skipScrollToTop) {
+      setSkipScrollToTop(false);
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentPage, skipScrollToTop]);
+
   useEffect(() => {
     setCurrentPage(1);
+    setSkipScrollToTop(false);
   }, [selectedStatus, selectedType, selectedYear, searchQuery, itemsPerPage]);
 
   useEffect(() => {
@@ -441,7 +465,9 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
             <div
               key={item.id}
               id={item.id}
-              className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all p-6"
+              className={`bg-white rounded-lg shadow-sm hover:shadow-md transition-all p-6 ${
+                highlightedId === item.id ? 'ring-4 ring-pink-400' : ''
+              }`}
             >
               <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                 <div className="flex-1">
