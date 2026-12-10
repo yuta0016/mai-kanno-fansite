@@ -41,8 +41,10 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
   const hashProcessedRef = useRef<boolean>(false);
   // スクロール対象の id を保持する ref（ページ切り替え後に解決）
   const pendingScrollTargetRef = useRef<string | null>(null);
-  // スクロール再試行用のカウンタ
-  const scrollRetryCountRef = useRef<number>(0);
+  // スクロール再試行の開始時刻（時間ベース上限用）
+  const scrollStartTimeRef = useRef<number>(0);
+  // フィルター変更時 effect のマウント時初回実行をスキップするフラグ
+  const isFirstRenderRef = useRef<boolean>(true);
 
   // サーバーから受け取ったデータをUnifiedItemに変換
   const items = useMemo(() => {
@@ -140,9 +142,10 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
 
     // ページを計算して切り替え
     hashProcessedRef.current = true;
+    isFirstRenderRef.current = false; // フィルター effect の初回実行をスキップ
     const targetPage = Math.floor(index / itemsPerPage) + 1;
     pendingScrollTargetRef.current = hash;
-    scrollRetryCountRef.current = 0;
+    scrollStartTimeRef.current = Date.now();
     setCurrentPage(targetPage);
   }, []); // 依存配列を空にして一度だけ実行
 
@@ -153,6 +156,9 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     const targetId = pendingScrollTargetRef.current;
     if (!targetId) return;
 
+    // 時間ベース上限（開始から2秒）
+    const MAX_RETRY_TIME = 2000;
+
     const tryScroll = () => {
       const element = document.getElementById(targetId);
       if (element) {
@@ -160,20 +166,19 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
         element.scrollIntoView({ behavior: 'auto', block: 'center' });
         setHighlightedId(targetId);
         pendingScrollTargetRef.current = null;
-        scrollRetryCountRef.current = 0;
+        scrollStartTimeRef.current = 0;
 
         // 2秒後にハイライト解除
         setTimeout(() => {
           setHighlightedId(null);
         }, 2000);
-      } else if (scrollRetryCountRef.current < 5) {
-        // 見つからなければ次フレームで再試行（最大5回まで）
-        scrollRetryCountRef.current++;
+      } else if (Date.now() - scrollStartTimeRef.current < MAX_RETRY_TIME) {
+        // 見つからなければ次フレームで再試行（時間上限内なら）
         requestAnimationFrame(tryScroll);
       } else {
-        // 上限に達したらクリア
+        // 時間上限に達したらクリア
         pendingScrollTargetRef.current = null;
-        scrollRetryCountRef.current = 0;
+        scrollStartTimeRef.current = 0;
       }
     };
 
@@ -193,7 +198,12 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentPage]);
 
+  // フィルター変更時に1ページ目へリセット（マウント時初回実行はスキップ）
   useEffect(() => {
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return; // マウント時の初回実行をスキップ
+    }
     setCurrentPage(1);
   }, [selectedStatus, selectedType, selectedYear, searchQuery, itemsPerPage]);
 
