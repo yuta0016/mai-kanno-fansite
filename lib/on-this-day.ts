@@ -219,10 +219,10 @@ export function getOnThisDayTotalCount(
 
 /**
  * 日付をフォーマット（マイマイルド等で必要な場合）
+ * microCMS は日付を UTC 時刻として返すため、Asia/Tokyo のタイムゾーンで解釈する必要がある
  */
 export function formatOnThisDayDate(dateString: string): string {
-  const date = new Date(dateString.split('T')[0] + 'T00:00:00+09:00');
-  return date.toLocaleDateString('ja-JP', {
+  return new Date(dateString).toLocaleDateString('ja-JP', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
