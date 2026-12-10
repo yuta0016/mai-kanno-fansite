@@ -12,6 +12,16 @@ export interface OnThisDayItem {
 }
 
 /**
+ * 日付文字列（YYYY-MM-DDTHH:MM:SS 形式）からタイムゾーン非依存で年月日を抽出
+ * @param dateString microCMS 由来の日付文字列
+ * @returns { year, month: 1-12, day }
+ */
+function parseDateParts(dateString: string): { year: number; month: number; day: number } {
+  const [y, m, d] = dateString.split('T')[0].split('-').map(Number);
+  return { year: y, month: m, day: d };
+}
+
+/**
  * 月日が一致し、1年以上前のイベントをフィルタリングして正規化する
  */
 export function filterOnThisDayEvents(
@@ -20,19 +30,16 @@ export function filterOnThisDayEvents(
 ): OnThisDayItem[] {
   const items: OnThisDayItem[] = [];
   const currentYear = today.getFullYear();
+  const todayMonth = today.getMonth() + 1; // 1-12
+  const todayDay = today.getDate();
 
   events.forEach((event) => {
-    const eventDate = new Date(
-      event.eventDate.split('T')[0] + 'T00:00:00+09:00'
-    );
-    const eventYear = eventDate.getFullYear();
-    const eventMonth = eventDate.getMonth();
-    const eventDay = eventDate.getDate();
+    const { year: eventYear, month: eventMonth, day: eventDay } = parseDateParts(event.eventDate);
 
     // 月日が一致し、1年以上前か確認
     if (
-      eventMonth === today.getMonth() &&
-      eventDay === today.getDate() &&
+      eventMonth === todayMonth &&
+      eventDay === todayDay &&
       eventYear < currentYear
     ) {
       const yearsAgo = currentYear - eventYear;
@@ -67,20 +74,19 @@ export function filterOnThisDaySongs(
 ): OnThisDayItem[] {
   const items: OnThisDayItem[] = [];
   const currentYear = today.getFullYear();
+  const todayMonth = today.getMonth() + 1; // 1-12
+  const todayDay = today.getDate();
 
   songs.forEach((song) => {
     // releaseDate が無い場合はスキップ
     if (!song.releaseDate) return;
 
-    const releaseDate = new Date(song.releaseDate.split('T')[0] + 'T00:00:00+09:00');
-    const releaseYear = releaseDate.getFullYear();
-    const releaseMonth = releaseDate.getMonth();
-    const releaseDay = releaseDate.getDate();
+    const { year: releaseYear, month: releaseMonth, day: releaseDay } = parseDateParts(song.releaseDate);
 
     // 月日が一致し、1年以上前か確認
     if (
-      releaseMonth === today.getMonth() &&
-      releaseDay === today.getDate() &&
+      releaseMonth === todayMonth &&
+      releaseDay === todayDay &&
       releaseYear < currentYear
     ) {
       const yearsAgo = currentYear - releaseYear;
@@ -109,19 +115,16 @@ export function filterOnThisDayMaimild(
 ): OnThisDayItem[] {
   const items: OnThisDayItem[] = [];
   const currentYear = today.getFullYear();
+  const todayMonth = today.getMonth() + 1; // 1-12
+  const todayDay = today.getDate();
 
   maimildArchives.forEach((archive) => {
-    const broadcastDate = new Date(
-      archive.broadcastDate.split('T')[0] + 'T00:00:00+09:00'
-    );
-    const broadcastYear = broadcastDate.getFullYear();
-    const broadcastMonth = broadcastDate.getMonth();
-    const broadcastDay = broadcastDate.getDate();
+    const { year: broadcastYear, month: broadcastMonth, day: broadcastDay } = parseDateParts(archive.broadcastDate);
 
     // 月日が一致し、1年以上前か確認
     if (
-      broadcastMonth === today.getMonth() &&
-      broadcastDay === today.getDate() &&
+      broadcastMonth === todayMonth &&
+      broadcastDay === todayDay &&
       broadcastYear < currentYear
     ) {
       const yearsAgo = currentYear - broadcastYear;
