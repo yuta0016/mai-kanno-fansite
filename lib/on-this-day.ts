@@ -12,13 +12,21 @@ export interface OnThisDayItem {
 }
 
 /**
- * 日付文字列（YYYY-MM-DDTHH:MM:SS 形式）からタイムゾーン非依存で年月日を抽出
- * @param dateString microCMS 由来の日付文字列
+ * 日付文字列（ISO8601 形式、例: 2024-12-09T15:00:00.000Z）から Asia/Tokyo のタイムゾーン適用で年月日を抽出
+ * microCMS は日付を UTC 時刻として返すため（例：JST 2024-12-10 は 2024-12-09T15:00:00Z）、
+ * Intl を使ってタイムゾーンを明示的に指定して解釈する必要がある。
+ * @param dateString microCMS 由来の日付文字列（ISO8601）
  * @returns { year, month: 1-12, day }
  */
 function parseDateParts(dateString: string): { year: number; month: number; day: number } {
-  const [y, m, d] = dateString.split('T')[0].split('-').map(Number);
-  return { year: y, month: m, day: d };
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date(dateString));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { year: get('year'), month: get('month'), day: get('day') };
 }
 
 /**
