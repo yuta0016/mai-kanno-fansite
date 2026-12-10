@@ -2,7 +2,7 @@
 
 import { Event, Schedule } from '@/lib/microcms';
 import Link from 'next/link';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 
 type UnifiedItem = {
   id: string;
@@ -36,7 +36,13 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
   const [itemsPerPage, setItemsPerPage] = useState<number>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
-  const [skipScrollToTop, setSkipScrollToTop] = useState<boolean>(false);
+  
+  // ハッシュ遷移を一度だけ実行するフラグ
+  const hashProcessedRef = useRef<boolean>(false);
+  // スクロール対象の id を保持する ref（ページ切り替え後に解決）
+  const pendingScrollTargetRef = useRef<string | null>(null);
+  // スクロール再試行用のカウンタ
+  const scrollRetryCountRef = useRef<number>(0);
 
   // サーバーから受け取ったデータをUnifiedItemに変換
   const items = useMemo(() => {
@@ -121,55 +127,75 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     return statusMatch && typeMatch && yearMatch && searchMatch;
   });
 
-  // マウント時にハッシュを読み取り、該当ページへ移動してハイライト
+  // マウント時の一度きりのハッシュ処理：ハッシュから該当ページを計算
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || hashProcessedRef.current) return;
 
     const hash = window.location.hash.substring(1);
     if (!hash) return;
 
     // filteredItems の中から該当する id を探す
     const index = filteredItems.findIndex((item) => item.id === hash);
-    if (index === -1) return; // 見つからなければ何もしない
+    if (index === -1) return;
 
-    // ページを計算
+    // ページを計算して切り替え
+    hashProcessedRef.current = true;
     const targetPage = Math.floor(index / itemsPerPage) + 1;
-    if (targetPage !== currentPage) {
-      setSkipScrollToTop(true);
-      setCurrentPage(targetPage);
-    }
+    pendingScrollTargetRef.current = hash;
+    scrollRetryCountRef.current = 0;
+    setCurrentPage(targetPage);
+  }, []); // 依存配列を空にして一度だけ実行
 
-    // ページが切り替わるのを待ってからスクロール・ハイライト
-    requestAnimationFrame(() => {
-      const element = document.getElementById(hash);
+  // currentPage が変わったときに、保留中のスクロール対象があればスクロール
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const targetId = pendingScrollTargetRef.current;
+    if (!targetId) return;
+
+    const tryScroll = () => {
+      const element = document.getElementById(targetId);
       if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setHighlightedId(hash);
+        // 要素が見つかった：即座に（smooth ではなく auto で）ジャンプ
+        element.scrollIntoView({ behavior: 'auto', block: 'center' });
+        setHighlightedId(targetId);
+        pendingScrollTargetRef.current = null;
+        scrollRetryCountRef.current = 0;
+
         // 2秒後にハイライト解除
         setTimeout(() => {
           setHighlightedId(null);
         }, 2000);
+      } else if (scrollRetryCountRef.current < 5) {
+        // 見つからなければ次フレームで再試行（最大5回まで）
+        scrollRetryCountRef.current++;
+        requestAnimationFrame(tryScroll);
+      } else {
+        // 上限に達したらクリア
+        pendingScrollTargetRef.current = null;
+        scrollRetryCountRef.current = 0;
       }
-    });
-  }, [filteredItems, itemsPerPage]);
+    };
 
-  // ページ切り替え時のスクロール（ハッシュ移動時はスキップ）
+    requestAnimationFrame(tryScroll);
+  }, [currentPage]);
+
+  // ページ切り替え時の通常スクロール（ハッシュ移動でない場合のみ）
   useEffect(() => {
-    if (skipScrollToTop) {
-      setSkipScrollToTop(false);
-      return;
+    // ハッシュ処理中または保留中スクロール対象があれば何もしない
+    if (hashProcessedRef.current && !pendingScrollTargetRef.current) {
+      // 次回以降のページ切り替えは normal スクロール
+      hashProcessedRef.current = false;
     }
+    if (pendingScrollTargetRef.current) return;
+
+    // 通常のページネーション操作では先頭へスクロール
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentPage, skipScrollToTop]);
+  }, [currentPage]);
 
   useEffect(() => {
     setCurrentPage(1);
-    setSkipScrollToTop(false);
   }, [selectedStatus, selectedType, selectedYear, searchQuery, itemsPerPage]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentPage]);
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
