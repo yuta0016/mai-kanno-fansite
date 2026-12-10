@@ -39,10 +39,16 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
   
   // ハッシュ遷移を一度だけ実行するフラグ
   const hashProcessedRef = useRef<boolean>(false);
-  // スクロール対象の id を保持する ref（ページ切り替え後に解決）
+  // スクロール対象の id を保持する ref
   const pendingScrollTargetRef = useRef<string | null>(null);
-  // スクロール再試行の開始時刻（時間ベース上限用）
-  const scrollStartTimeRef = useRef<number>(0);
+  // スクロール interval の ID（クリーンアップ用）
+  const scrollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  // スクロール再アサート timeout の ID
+  const scrollReassertTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // ハイライト timeout の ID（クリーンアップ用）
+  const highlightTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // 先頭スクロール抑止フラグ
+  const skipScrollToTopRef = useRef<boolean>(false);
   // フィルター変更時 effect のマウント時初回実行をスキップするフラグ
   const isFirstRenderRef = useRef<boolean>(true);
 
@@ -129,71 +135,98 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     return statusMatch && typeMatch && yearMatch && searchMatch;
   });
 
-  // マウント時の一度きりのハッシュ処理：ハッシュから該当ページを計算
+  // マウント時の一度きりのハッシュ処理：ハッシュから該当ページを計算してスクロール準備
   useEffect(() => {
     if (typeof window === 'undefined' || hashProcessedRef.current) return;
 
     const hash = window.location.hash.substring(1);
     if (!hash) return;
 
-    // filteredItems の中から該当する id を探す
+    // filteredItems（初期フィルター状態）の中から該当する id を探す
     const index = filteredItems.findIndex((item) => item.id === hash);
     if (index === -1) return;
 
     // ページを計算して切り替え
     hashProcessedRef.current = true;
+    skipScrollToTopRef.current = true; // 先頭スクロール抑止フラグを立てる
     const targetPage = Math.floor(index / itemsPerPage) + 1;
     pendingScrollTargetRef.current = hash;
-    scrollStartTimeRef.current = Date.now();
     setCurrentPage(targetPage);
   }, []); // 依存配列を空にして一度だけ実行
 
-  // currentPage が変わったときに、保留中のスクロール対象があればスクロール
+  // currentPage 変更後、保留中のスクロール対象がある場合にスクロールと再アサート
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const targetId = pendingScrollTargetRef.current;
     if (!targetId) return;
 
-    // 時間ベース上限（開始から2秒）
-    const MAX_RETRY_TIME = 2000;
+    // 既存の interval/timeout をクリーンアップ
+    if (scrollIntervalRef.current) clearInterval(scrollIntervalRef.current);
+    if (scrollReassertTimeoutRef.current) clearTimeout(scrollReassertTimeoutRef.current);
+
+    const startTime = Date.now();
+    const MAX_WAIT_TIME = 3000; // 3秒の上限
 
     const tryScroll = () => {
       const element = document.getElementById(targetId);
       if (element) {
-        // 要素が見つかった：即座に（smooth ではなく auto で）ジャンプ
+        // 要素が見つかった：即座にジャンプ＋ハイライト
         element.scrollIntoView({ behavior: 'auto', block: 'center' });
         setHighlightedId(targetId);
         pendingScrollTargetRef.current = null;
-        scrollStartTimeRef.current = 0;
+
+        // 300ms後に再度同じ位置へスクロール（Next.js の自動スクロール復元に上書きされないよう）
+        scrollReassertTimeoutRef.current = setTimeout(() => {
+          const reassertElement = document.getElementById(targetId);
+          if (reassertElement) {
+            reassertElement.scrollIntoView({ behavior: 'auto', block: 'center' });
+          }
+          scrollReassertTimeoutRef.current = null;
+        }, 300);
 
         // 2秒後にハイライト解除
-        setTimeout(() => {
+        highlightTimeoutRef.current = setTimeout(() => {
           setHighlightedId(null);
+          highlightTimeoutRef.current = null;
         }, 2000);
-      } else if (Date.now() - scrollStartTimeRef.current < MAX_RETRY_TIME) {
-        // 見つからなければ次フレームで再試行（時間上限内なら）
-        requestAnimationFrame(tryScroll);
-      } else {
-        // 時間上限に達したらクリア
+
+        // interval を停止
+        if (scrollIntervalRef.current) {
+          clearInterval(scrollIntervalRef.current);
+          scrollIntervalRef.current = null;
+        }
+      } else if (Date.now() - startTime >= MAX_WAIT_TIME) {
+        // 3秒経過した：諦めてクリーンアップ
         pendingScrollTargetRef.current = null;
-        scrollStartTimeRef.current = 0;
+        if (scrollIntervalRef.current) {
+          clearInterval(scrollIntervalRef.current);
+          scrollIntervalRef.current = null;
+        }
       }
     };
 
-    requestAnimationFrame(tryScroll);
+    // 50ms 間隔で要素を探す
+    scrollIntervalRef.current = setInterval(tryScroll, 50);
+    // 初回は即座に試行
+    tryScroll();
+
+    return () => {
+      // クリーンアップ
+      if (scrollIntervalRef.current) clearInterval(scrollIntervalRef.current);
+      if (scrollReassertTimeoutRef.current) clearTimeout(scrollReassertTimeoutRef.current);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    };
   }, [currentPage]);
 
-  // ページ切り替え時の通常スクロール（ハッシュ移動でない場合のみ）
+  // ページ切り替え時の通常スクロール（先頭スクロール抑止フラグがあれば消費してスキップ）
   useEffect(() => {
-    // ハッシュ処理中または保留中スクロール対象があれば何もしない
-    if (hashProcessedRef.current && !pendingScrollTargetRef.current) {
-      // 次回以降のページ切り替えは normal スクロール
-      hashProcessedRef.current = false;
+    if (skipScrollToTopRef.current) {
+      skipScrollToTopRef.current = false;
+      return;
     }
-    if (pendingScrollTargetRef.current) return;
 
-    // 通常のページネーション操作では先頭へスクロール
+    // 通常のページネーション操作では先頭へスムーススクロール
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [currentPage]);
 
@@ -205,6 +238,15 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
     }
     setCurrentPage(1);
   }, [selectedStatus, selectedType, selectedYear, searchQuery, itemsPerPage]);
+
+  // コンポーネント アンマウント時のクリーンアップ
+  useEffect(() => {
+    return () => {
+      if (scrollIntervalRef.current) clearInterval(scrollIntervalRef.current);
+      if (scrollReassertTimeoutRef.current) clearTimeout(scrollReassertTimeoutRef.current);
+      if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    };
+  }, []);
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
