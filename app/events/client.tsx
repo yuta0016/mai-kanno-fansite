@@ -142,7 +142,6 @@ export default function EventsPageClient({ initialEvents, initialSchedules }: Ev
 
     // ページを計算して切り替え
     hashProcessedRef.current = true;
-    isFirstRenderRef.current = false; // フィルター effect の初回実行をスキップ
     const targetPage = Math.floor(index / itemsPerPage) + 1;
     pendingScrollTargetRef.current = hash;
     scrollStartTimeRef.current = Date.now();
