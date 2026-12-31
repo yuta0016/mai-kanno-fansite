@@ -74,7 +74,7 @@ export interface News {
 export interface Event {
   id: string;
   eventName: string; // イベント名
-  eventType: 'ライブ' | 'トークイベント' | 'リリースイベント' | '公開生放送・収録' | 'ファンミーティング' | 'ラジオ' | '生放送・配信' | '発売' | 'その他'; // イベント種別
+  eventType: ('ライブ' | 'トークイベント' | 'リリースイベント' | '公開生放送・収録' | 'ファンミーティング' | 'ラジオ' | '生放送・配信' | '発売' | 'その他')[]; // イベント種別
   eventDate: string; // 開催日
   endDate?: string; // 終了日時（配信終了など）
   openTime?: string; // 開場時間

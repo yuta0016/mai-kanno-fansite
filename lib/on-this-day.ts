@@ -53,7 +53,7 @@ export function filterOnThisDayEvents(
       const yearsAgo = currentYear - eventYear;
 
       // eventType が「発売」かその他かで種別を分ける
-      const kind = event.eventType === '発売' ? '発売' : 'イベント';
+      const kind = event.eventType.includes('発売') ? '発売' : 'イベント';
 
       // sub は venueName または platform
       const sub = event.venueName || event.platform;
