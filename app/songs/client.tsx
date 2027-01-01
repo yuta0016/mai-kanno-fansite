@@ -1,7 +1,7 @@
 'use client';
 
 import { Song } from '@/lib/microcms';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const ALPHA_GROUPS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const KANA_GROUPS = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ'] as const;
@@ -61,7 +61,7 @@ const STREAMING_SERVICES: {
   { key: 'youtubeUrl', label: 'YouTube', bgClass: 'bg-red-500', icon: '▶' },
 ];
 
-function SongCard({ song }: { song: Song }) {
+function SongCard({ song, highlighted }: { song: Song; highlighted?: boolean }) {
   const [expanded, setExpanded] = useState(false);
 
   const tableRows: { label: string; value?: string }[] = [
@@ -79,7 +79,12 @@ function SongCard({ song }: { song: Song }) {
   const hasDetails = tableRows.length > 0 || hasStreaming || song.lyricsUrl;
 
   return (
-    <div id={song.id} className="rounded-lg overflow-hidden shadow-sm border border-gray-100">
+    <div
+      id={song.id}
+      className={`rounded-lg overflow-hidden shadow-sm border border-gray-100 ${
+        highlighted ? 'ring-4 ring-pink-400' : ''
+      }`}
+    >
       <button
         onClick={() => hasDetails && setExpanded(v => !v)}
         className={`w-full text-left px-5 py-4 bg-pink-600 text-white flex items-center justify-between gap-3 transition-colors ${
@@ -173,6 +178,34 @@ interface SongsPageClientProps {
 export default function SongsPageClient({ initialSongs }: SongsPageClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState<string>('すべて');
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const hashHandledRef = useRef(false);
+
+  // URLハッシュ（#楽曲ID）で該当楽曲へジャンプ＋ハイライト
+  useEffect(() => {
+    if (hashHandledRef.current) return;
+    const hash = window.location.hash.slice(1);
+    if (!hash || !initialSongs.some(song => song.id === hash)) return;
+    hashHandledRef.current = true;
+    setHighlightedId(hash);
+
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts += 1;
+      const el = document.getElementById(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        clearInterval(timer);
+        setTimeout(() => {
+          document.getElementById(hash)?.scrollIntoView({ behavior: 'auto', block: 'center' });
+        }, 300);
+        setTimeout(() => setHighlightedId(null), 2000);
+      } else if (attempts >= 60) {
+        clearInterval(timer);
+      }
+    }, 50);
+    return () => clearInterval(timer);
+  }, [initialSongs]);
 
   const filtered = initialSongs
     .filter(song => {
@@ -320,7 +353,7 @@ export default function SongsPageClient({ initialSongs }: SongsPageClientProps) 
                   </h2>
                   <div className="space-y-2">
                     {groupSongs.map(song => (
-                      <SongCard key={song.id} song={song} />
+                      <SongCard key={song.id} song={song} highlighted={highlightedId === song.id} />
                     ))}
                   </div>
                 </section>
