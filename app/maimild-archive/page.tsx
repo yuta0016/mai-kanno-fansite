@@ -1,7 +1,7 @@
 'use client';
 
 import { MyMailArchive } from '@/lib/microcms';
-import { useEffect, useState, useMemo, ReactNode } from 'react';
+import { useEffect, useState, useMemo, useRef, ReactNode } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -38,6 +38,8 @@ export default function MaimildArchivePage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [itemsPerPage, setItemsPerPage] = useState<number>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const hashHandledRef = useRef(false);
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
   const searchTerms = useMemo(
     () => normalizedSearchQuery.split(/\s+/).filter(Boolean),
@@ -210,6 +212,35 @@ export default function MaimildArchivePage() {
 
     return result;
   }, [currentPage, totalPages]);
+
+  // URLハッシュ（#アーカイブID）で該当回へジャンプ
+  useEffect(() => {
+    if (hashHandledRef.current || archives.length === 0) return;
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    const index = archives.findIndex(archive => archive.id === hash);
+    if (index === -1) return;
+    hashHandledRef.current = true;
+    setCurrentPage(Math.floor(index / itemsPerPage) + 1);
+    setHighlightedId(hash);
+
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts += 1;
+      const el = document.getElementById(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'auto', block: 'center' });
+        clearInterval(timer);
+        setTimeout(() => {
+          document.getElementById(hash)?.scrollIntoView({ behavior: 'auto', block: 'center' });
+        }, 300);
+        setTimeout(() => setHighlightedId(null), 2000);
+      } else if (attempts >= 60) {
+        clearInterval(timer);
+      }
+    }, 50);
+    return () => clearInterval(timer);
+  }, [archives, itemsPerPage]);
 
   const highlightRegex = useMemo(() => {
     if (searchTerms.length === 0) {
@@ -548,7 +579,10 @@ export default function MaimildArchivePage() {
                 return (
                 <div
                   key={archive.id}
-                  className="bg-white rounded-xl border border-gray-100 shadow-md p-6 hover:shadow-lg transition-shadow"
+                  id={archive.id}
+                  className={`bg-white rounded-xl border border-gray-100 shadow-md p-6 hover:shadow-lg transition-shadow ${
+                    highlightedId === archive.id ? 'ring-4 ring-pink-400' : ''
+                  }`}
                 >
                   {/* ヘッダー部分 */}
                   <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 pb-4 border-b border-gray-200">
